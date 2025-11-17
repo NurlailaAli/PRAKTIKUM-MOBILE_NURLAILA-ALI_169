@@ -1,0 +1,181 @@
+enum Role { Admin, Customer }
+
+// Membuat kelas Produk
+class Product {
+  final String productName;
+  double price;
+  bool inStock;
+
+  Product({
+    required this.productName,
+    required this.price,
+    required this.inStock,
+  });
+
+  @override
+  String toString() =>
+      '$productName (Rp${price.toStringAsFixed(0)} - ${inStock ? 'In Stock' : 'Out of Stock'})';
+
+  // Override untuk set (agar produk unik berdasarkan nama)
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Product &&
+          runtimeType == other.runtimeType &&
+          productName == other.productName;
+
+  @override
+  int get hashCode => productName.hashCode;
+}
+
+class User {
+  final String name;
+  final int age;
+  List<Product>? products; // diinisialisasi setelah objek dibuat
+  Role? role; // nullable
+
+  User({
+    required this.name,
+    required this.age,
+    this.role,
+  });
+
+  void viewProducts() {
+    final p = products;
+    if (p == null || p.isEmpty) {
+      print('$name belum memiliki produk.');
+      return;
+    }
+    print('Produk milik $name:');
+    for (var prod in p) {
+      print(' - $prod');
+    }
+  }
+}
+
+class AdminUser extends User {
+  AdminUser({required String name, required int age})
+      : super(name: name, age: age, role: Role.Admin);
+
+  void addProductToUser(User targetUser, Product productToAdd) {
+    try {
+      if (!productToAdd.inStock) {
+        throw OutOfStockException('${productToAdd.productName} tidak tersedia.');
+      }
+
+      targetUser.products ??= <Product>[];
+
+      final uniqueSet = Set<Product>.from(targetUser.products!);
+      if (uniqueSet.add(productToAdd)) {
+        targetUser.products = uniqueSet.toList();
+        print('Admin $name menambahkan ${productToAdd.productName} ke ${targetUser.name}.');
+      } else {
+        print('Produk ${productToAdd.productName} sudah ada di daftar ${targetUser.name}.');
+      }
+    } on OutOfStockException catch (e) {
+      print('Gagal menambahkan produk: $e');
+    } catch (e) {
+      print('Terjadi kesalahan: $e');
+    }
+  }
+
+  void removeProductFromUser(User targetUser, String productName) {
+    if (targetUser.products == null || targetUser.products!.isEmpty) {
+      print('Tidak ada produk untuk dihapus.');
+      return;
+    }
+    
+    final initialLength = targetUser.products!.length;
+    targetUser.products!.removeWhere((p) => p.productName == productName);
+    
+    if (targetUser.products!.length < initialLength) {
+      print('Admin $name menghapus $productName dari ${targetUser.name}.');
+    } else {
+      print('Produk $productName tidak ditemukan di daftar ${targetUser.name}.');
+    }
+  }
+}
+
+class CustomerUser extends User {
+  CustomerUser({required String name, required int age})
+      : super(name: name, age: age, role: Role.Customer);
+}
+
+class OutOfStockException implements Exception {
+  final String message;
+  OutOfStockException(this.message);
+
+  @override
+  String toString() => "OutOfStockException: $message";
+}
+
+class ProductCatalog {
+  final Map<String, Product> _catalog = {};
+
+  void addProduct(Product p) {
+    _catalog[p.productName] = p;
+  }
+
+  Product? getByName(String name) => _catalog[name];
+
+  void printCatalog() {
+    print('--- Katalog Produk ---');
+    if (_catalog.isEmpty) {
+      print('(kosong)');
+      return;
+    }
+    _catalog.forEach((k, v) => print(' - $v'));
+  }
+}
+
+Future<Product> fetchProductDetails(ProductCatalog catalog, String productName) async {
+  await Future.delayed(Duration(seconds: 1)); // simulasi delay
+  final product = catalog.getByName(productName);
+  if (product == null) throw Exception('Produk "$productName" tidak ditemukan.');
+  return product;
+}
+
+Future<void> main() async {
+  // Buat katalog
+  final catalog = ProductCatalog();
+  catalog.addProduct(Product(productName: 'Banana Roll', price: 12000, inStock: true));
+  catalog.addProduct(Product(productName: 'MacHot', price: 8000, inStock: true));
+  catalog.addProduct(Product(productName: 'Kripik Amo', price: 10000, inStock: false));
+
+  catalog.printCatalog();
+
+  // Buat pengguna
+  final admin = AdminUser(name: 'Andi', age: 30);
+  final customer = CustomerUser(name: 'Siti', age: 22);
+  customer.products = []; // Inisialisasi products setelah objek dibuat
+
+  // Admin menambah produk
+  final banana = catalog.getByName('Banana Roll')!;
+  admin.addProductToUser(customer, banana);
+
+  final kripik = catalog.getByName('Kripik Amo')!;
+  admin.addProductToUser(customer, kripik); // stok habis -> exception
+
+  customer.viewProducts();
+
+  // Hapus produk
+  admin.removeProductFromUser(customer, 'Banana Roll');
+  customer.viewProducts();
+
+  // Tes fungsi async
+  try {
+    print('\nMengambil detail produk MacHot...');
+    final macHot = await fetchProductDetails(catalog, 'MacHot');
+    print('Detail produk: $macHot');
+  } catch (e) {
+    print('Error: $e');
+  }
+
+  // Produk tidak ada
+  try {
+    print('\nMengambil detail produk TidakAda...');
+    await fetchProductDetails(catalog, 'TidakAda');
+  } catch (e) {
+    print('Error: $e');
+  }
+}

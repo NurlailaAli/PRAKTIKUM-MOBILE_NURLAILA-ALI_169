@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "599017625713",
+    "firebase_url": "https://lstore-f3dd6-default-rtdb.firebaseio.com",
+    "project_id": "lstore-f3dd6",
+    "storage_bucket": "lstore-f3dd6.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:599017625713:android:c954e3097432212cfa23d0",
+        "android_client_info": {
+          "package_name": "com.example.e_commers_lspcture"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB877WmNpwa21w3-AFi7lC8YHeBeTh-JW8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
